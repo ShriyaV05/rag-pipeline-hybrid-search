@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexora Hybrid RAG Studio</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation & Live Status -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">NR</div>
+        <div>
+          <div class="brand-title">Hybrid RAG</div>
+          <div class="brand-subtitle">Nexora Knowledge Studio</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary">
+        <button class="nav-btn active" data-tab="chat">
+          <span class="nav-icon">&#128172;</span>
+          <span>Chat &amp; Citations</span>
+        </button>
+        <button class="nav-btn" data-tab="documents">
+          <span class="nav-icon">&#128196;</span>
+          <span>Documents</span>
+          <span class="nav-badge" id="nav-doc-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="compare">
+          <span class="nav-icon">&#9878;</span>
+          <span>Compare Retrieval</span>
+        </button>
+        <button class="nav-btn" data-tab="evaluation">
+          <span class="nav-icon">&#128202;</span>
+          <span>Evaluation</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-status">
+        <div class="status-header">
+          <span class="status-dot" id="sidebar-status-dot"></span>
+          <span id="sidebar-status-label">Checking status...</span>
+        </div>
+        <div class="status-stats">
+          <div class="stat-row">
+            <span>Documents</span>
+            <strong id="stat-docs">0</strong>
+          </div>
+          <div class="stat-row">
+            <span>Chunks</span>
+            <strong id="stat-chunks">0</strong>
+          </div>
+          <div class="stat-row">
+            <span>Vectors</span>
+            <strong id="stat-vectors">0</strong>
+          </div>
+          <div class="stat-row">
+            <span>BM25 Terms Index</span>
+            <strong id="stat-bm25">0</strong>
+          </div>
+        </div>
+        <div class="backend-chips" id="backend-chips"></div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-area">
+      <div id="global-toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+      <!-- TAB 1: CHAT -->
+      <section class="tab-panel active" id="tab-chat">
+        <header class="panel-header">
+          <div>
+            <h1>Ask Your Knowledge Base</h1>
+            <p class="subtitle">Retrieve evidence across PDF, DOCX, Markdown, and HTML with grounded inline citations.</p>
+          </div>
+          <div class="chat-controls">
+            <div class="mode-selector" role="group" aria-label="Retrieval mode">
+              <button class="mode-pill" data-mode="dense">Dense</button>
+              <button class="mode-pill" data-mode="bm25">BM25</button>
+              <button class="mode-pill" data-mode="hybrid">Hybrid</button>
+              <button class="mode-pill active" data-mode="hybrid_rerank">Hybrid + Rerank</button>
+            </div>
+            <label class="inline-select">
+              <span>Top K</span>
+              <select id="chat-topk">
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+                <option value="8">8</option>
+              </select>
+            </label>
+            <label class="inline-select">
+              <span>Filter</span>
+              <select id="chat-source-filter">
+                <option value="">All Documents</option>
+              </select>
+            </label>
+          </div>
+        </header>
+
+        <div id="chat-warning-banner" class="alert-banner hidden"></div>
+
+        <div class="chat-workspace">
+          <div class="chat-column card">
+            <div class="chat-messages" id="chat-messages">
+              <div class="empty-state" id="chat-empty-state">
+                <div class="empty-icon">&#128269;</div>
+                <h2>Ready to answer grounded questions</h2>
+                <p>Select a retrieval mode above and ask about Nexora policies, APIs, onboarding, or incident playbooks. Click any inline <code>[1]</code> citation to inspect the exact source chunk.</p>
+                <div class="starter-prompts">
+                  <button class="starter-btn" data-q="What is the RTO for Tier 0 services in the incident playbook?">Tier 0 RTO &amp; RPO</button>
+                  <button class="starter-btn" data-q="How many annual leave days do Nexora employees get per year and how many can carry over?">Annual leave &amp; carryover</button>
+                  <button class="starter-btn" data-q="What MFA method is mandatory for engineers accessing AWS or GitHub?">MFA &amp; security policy</button>
+                  <button class="starter-btn" data-q="What passing score is required on the Day 2 Security Awareness training quiz?">Onboarding Day 2 quiz</button>
+                </div>
+              </div>
+            </div>
+
+            <form class="chat-input-bar" id="chat-form">
+              <input
+                type="text"
+                id="chat-input"
+                placeholder="Ask a question about your indexed documents..."
+                autocomplete="off"
+                required
+              />
+              <button type="submit" class="btn btn-primary" id="chat-send-btn">Ask</button>
+            </form>
+          </div>
+
+          <aside class="sources-column card">
+            <div class="sources-header">
+              <h2>Sources &amp; Retrieved Chunks</h2>
+              <span class="meta-pill" id="sources-count">0 chunks</span>
+            </div>
+            <div class="sources-body" id="sources-panel">
+              <div class="sources-placeholder">
+                Retrieved chunks, relevance scores, section breadcrumbs, and RRF rank provenance will appear here after you ask a question.
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 2: DOCUMENTS & INGESTION -->
+      <section class="tab-panel" id="tab-documents">
+        <header class="panel-header">
+          <div>
+            <h1>Documents &amp; Ingestion Pipeline</h1>
+            <p class="subtitle">Upload PDF, DOCX, Markdown, or HTML files, extract structure-aware chunks, and rebuild vector + BM25 indexes.</p>
+          </div>
+          <div class="action-group">
+            <button class="btn btn-secondary" id="btn-ingest">Ingest Documents</button>
+            <button class="btn btn-primary" id="btn-index">Build Index</button>
+          </div>
+        </header>
+
+        <div class="pipeline-steps card">
+          <div class="step-item" id="step-upload">
+            <div class="step-circle">1</div>
+            <div>
+              <strong>Upload</strong>
+              <span id="step-upload-meta">Add PDF, DOCX, MD, or HTML</span>
+            </div>
+          </div>
+          <div class="step-divider"></div>
+          <div class="step-item" id="step-ingest">
+            <div class="step-circle">2</div>
+            <div>
+              <strong>Ingest &amp; Chunk</strong>
+              <span id="step-ingest-meta">Pending</span>
+            </div>
+          </div>
+          <div class="step-divider"></div>
+          <div class="step-item" id="step-index">
+            <div class="step-circle">3</div>
+            <div>
+              <strong>Embed &amp; Index</strong>
+              <span id="step-index-meta">Pending</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="doc-alert" class="alert-banner hidden"></div>
+
+        <div class="dropzone card" id="upload-dropzone">
+          <input type="file" id="file-input" accept=".pdf,.docx,.md,.html,.htm" multiple hidden />
+          <div class="dropzone-content">
+            <div class="dropzone-icon">&#8682;</div>
+            <h3>Drag &amp; drop documents here</h3>
+            <p>Supports <strong>.pdf</strong>, <strong>.docx</strong>, <strong>.md</strong>, and <strong>.html</strong> (max 20 MB per file)</p>
+            <button type="button" class="btn btn-secondary" id="btn-browse">Choose Files</button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header">
+            <h2>Knowledge Base Files</h2>
+            <span class="meta-pill" id="doc-table-summary">0 files</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Filename</th>
+                  <th>Type</th>
+                  <th>Size</th>
+                  <th>Chunks</th>
+                  <th>Status</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="documents-tbody">
+                <tr><td colspan="6" class="table-empty">Loading documents...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COMPARE RETRIEVAL -->
+      <section class="tab-panel" id="tab-compare">
+        <header class="panel-header">
+          <div>
+            <h1>Compare Retrieval Modes</h1>
+            <p class="subtitle">Run the same query across Dense, BM25, Hybrid (RRF), and Hybrid + Rerank side by side.</p>
+          </div>
+        </header>
+
+        <form class="compare-form card" id="compare-form">
+          <input
+            type="text"
+            id="compare-input"
+            placeholder="Enter a query to compare retrieval rankings..."
+            value="What is the RTO for Tier 0 services in the incident playbook?"
+            required
+          />
+          <label class="inline-select">
+            <span>Top K</span>
+            <select id="compare-topk">
+              <option value="3" selected>3</option>
+              <option value="5">5</option>
+              <option value="8">8</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primary" id="btn-compare">Compare All 4 Modes</button>
+        </form>
+
+        <div class="compare-grid" id="compare-grid">
+          <div class="card compare-empty">Enter a query and click <strong>Compare All 4 Modes</strong> to inspect ranking differences, scores, and latency.</div>
+        </div>
+      </section>
+
+      <!-- TAB 4: EVALUATION DASHBOARD -->
+      <section class="tab-panel" id="tab-evaluation">
+        <header class="panel-header">
+          <div>
+            <h1>Evaluation Dashboard</h1>
+            <p class="subtitle">Reproducible retrieval &amp; citation benchmark over <code>eval/test_cases.json</code> comparing all four retrieval strategies.</p>
+          </div>
+          <div class="action-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="eval-run-ragas" />
+              <span>Include Ragas (if configured)</span>
+            </label>
+            <label class="inline-select">
+              <span>Top K</span>
+              <select id="eval-topk">
+                <option value="3">3</option>
+                <option value="5" selected>5</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" id="btn-run-eval">Run Evaluation</button>
+          </div>
+        </header>
+
+        <div id="eval-backend-note" class="info-strip"></div>
+
+        <div class="kpi-grid" id="eval-kpi-grid">
+          <div class="kpi-card card"><span>Hit@K (Hybrid+Rerank)</span><strong id="kpi-hit">—</strong></div>
+          <div class="kpi-card card"><span>Recall@K</span><strong id="kpi-recall">—</strong></div>
+          <div class="kpi-card card"><span>MRR</span><strong id="kpi-mrr">—</strong></div>
+          <div class="kpi-card card"><span>NDCG@K</span><strong id="kpi-ndcg">—</strong></div>
+          <div class="kpi-card card"><span>Grounded Rate</span><strong id="kpi-grounded">—</strong></div>
+          <div class="kpi-card card"><span>Avg Latency</span><strong id="kpi-latency">—</strong></div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2>Quality Metrics by Mode</h2>
+              <span class="meta-pill">0.0 – 1.0 scale</span>
+            </div>
+            <div class="chart-legend">
+              <span><i class="swatch swatch-dense"></i>Dense</span>
+              <span><i class="swatch swatch-bm25"></i>BM25</span>
+              <span><i class="swatch swatch-hybrid"></i>Hybrid (RRF)</span>
+              <span><i class="swatch swatch-rerank"></i>Hybrid + Rerank</span>
+            </div>
+            <div id="eval-metrics-chart" class="bar-chart-area"></div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2>Average Retrieval Latency</h2>
+              <span class="meta-pill">milliseconds</span>
+            </div>
+            <div id="eval-latency-chart" class="latency-chart-area"></div>
+
+            <div class="ragas-box" id="ragas-status-box">
+              <h3>Ragas LLM-as-Judge Evaluation</h3>
+              <p id="ragas-status-text">Run evaluation to inspect Ragas availability.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header">
+            <h2>Summary Comparison Table</h2>
+            <span class="meta-pill" id="eval-timestamp">—</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mode</th>
+                  <th>Hit@K</th>
+                  <th>Recall@K</th>
+                  <th>MRR</th>
+                  <th>NDCG@K</th>
+                  <th>Context KW Recall</th>
+                  <th>Answer KW Recall</th>
+                  <th>Grounded</th>
+                  <th>Invalid Cites</th>
+                  <th>Latency (ms)</th>
+                </tr>
+              </thead>
+              <tbody id="eval-summary-tbody">
+                <tr><td colspan="10" class="table-empty">No evaluation report loaded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-header">
+            <h2>Per-Question Inspection (Hybrid + Rerank)</h2>
+            <span class="meta-pill" id="eval-cases-count">0 cases</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Category</th>
+                  <th>Question</th>
+                  <th>Expected</th>
+                  <th>Top Retrieved</th>
+                  <th>Hit</th>
+                  <th>MRR</th>
+                  <th>Grounded</th>
+                </tr>
+              </thead>
+              <tbody id="eval-cases-tbody">
+                <tr><td colspan="8" class="table-empty">Run evaluation to view per-case results.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

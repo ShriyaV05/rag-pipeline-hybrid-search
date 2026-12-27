@@ -1,0 +1,16 @@
+# Optional neural ML and Ragas evaluation dependencies.
+# Install these when running sentence-transformers embeddings, CrossEncoder
+# reranking, or Ragas LLM-as-judge evaluation.
+#
+#   pip install -r requirements-optional.txt
+#
+# Note: sentence-transformers pulls PyTorch and downloads HuggingFace model
+# weights on first use (e.g., BAAI/bge-small-en-v1.5, ms-marco-MiniLM-L-6-v2).
+
+sentence-transformers>=3.0.0
+
+# Ragas evaluation + judge adapters
+ragas>=0.2.0
+datasets>=3.0.0
+langchain-ollama>=0.2.0
+langchain-openai>=0.2.0

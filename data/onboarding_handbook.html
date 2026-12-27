@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Nexora Technologies — Engineering Onboarding Handbook</title>
+</head>
+<body>
+  <nav>
+    <a href="#week1">Week 1</a> | <a href="#systems">Systems</a> | <a href="#buddies">Buddies</a>
+  </nav>
+  <main>
+    <h1>Nexora Technologies — Engineering Onboarding Handbook</h1>
+    <p>Welcome to Nexora Technologies. This handbook outlines mandatory onboarding milestones, environment setup targets, and internal support channels for new engineers during their first 30 days.</p>
+
+    <h2>1. First Week Milestones</h2>
+    <p>All new engineers are paired with an onboarding buddy from their squad and must complete baseline access and compliance setup before shipping code to production.</p>
+    <ul>
+      <li><strong>Day 1:</strong> Provision corporate laptop with BitLocker or FileVault disk encryption, enroll FIDO2 YubiKey hardware key in Okta SSO, and join squad Slack channels.</li>
+      <li><strong>Day 2:</strong> Complete mandatory Information Security Awareness training (passing score: 90% or higher) and sign the Acceptable Use Policy.</li>
+      <li><strong>Day 3:</strong> Clone core monorepo, run local Testcontainers integration suite, and verify structured JSON logging output locally.</li>
+      <li><strong>Day 5:</strong> Submit and merge your first small Pull Request (under 150 changed lines) to a non-critical service with buddy review.</li>
+    </ul>
+
+    <h2>2. Mandatory Setup Timeline</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Milestone</th>
+          <th>Target Deadline</th>
+          <th>Owner / Verifier</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Okta SSO &amp; YubiKey Enrollment</td>
+          <td>End of Day 1</td>
+          <td>IT Helpdesk (it-ops@nexoratech.example)</td>
+        </tr>
+        <tr>
+          <td>Security Awareness Quiz (&gt;= 90%)</td>
+          <td>Day 2</td>
+          <td>Information Security</td>
+        </tr>
+        <tr>
+          <td>First Production-Path PR Merged</td>
+          <td>Day 5</td>
+          <td>Onboarding Buddy</td>
+        </tr>
+        <tr>
+          <td>Shadow One On-Call Rotation Shift</td>
+          <td>Day 21</td>
+          <td>Engineering Manager</td>
+        </tr>
+        <tr>
+          <td>30-Day Onboarding Check-In</td>
+          <td>Day 30</td>
+          <td>Engineering Manager &amp; HRBP</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>3. Developer Environment Standards</h2>
+    <p>Nexora standardizes local development tooling to minimize environment drift between developer laptops and CI runners.</p>
+    <pre><code># Bootstrap a Python 3.12+ service locally
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+pytest -q</code></pre>
+    <p>Never store production API keys starting with <code>nx_live_</code> inside local <code>.env</code> files. Use sandbox keys (<code>nx_test_</code>) for local development and integration tests.</p>
+
+    <h2>4. Key Contacts and Channels</h2>
+    <ol>
+      <li>IT Provisioning &amp; Hardware Requests: <code>#it-helpdesk</code> (response SLA: 4 business hours)</li>
+      <li>Security Questions &amp; Access Exceptions: <code>#ask-security</code></li>
+      <li>Benefits, Payroll &amp; Leave Policies: <code>hr-support@nexoratech.example</code></li>
+      <li>Expense Reimbursements: <code>expenses.nexoratech.example</code></li>
+    </ol>
+  </main>
+  <footer>
+    <p>Internal Documentation — Do Not Distribute Externally.</p>
+  </footer>
+</body>
+</html>

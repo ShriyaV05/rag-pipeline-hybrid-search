@@ -1,0 +1,14 @@
+# Secrets & local config
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Generated runtime artifacts (keep source code and eval test cases tracked)
+artifacts/
+eval/results/
+*.log
